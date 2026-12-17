@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Group Meeting Availability & Format Poll</title>
+  <style>
+    :root {
+      --navy: #0f2544;
+      --navy-light: #1b3a66;
+      --gold: #c9a227;
+      --gold-soft: #f9f2dc;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1c2430;
+      --muted: #5c6878;
+      --border: #dde3ec;
+      --green: #1e7e5a;
+      --green-bg: #e7f6f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px 64px;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 28px 28px 24px;
+      border-radius: 14px;
+      border-bottom: 4px solid var(--gold);
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      color: #d6e0ee;
+      font-size: 0.95rem;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      padding: 10px 20px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--navy);
+      font-weight: 600;
+      font-size: 0.92rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 6px rgba(15, 37, 68, 0.04);
+    }
+
+    .card h2 {
+      font-size: 1.15rem;
+      color: var(--navy);
+      margin-bottom: 4px;
+    }
+
+    .card .subtitle {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    label.field-label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"], textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+
+    input[type="text"]:focus, textarea:focus {
+      outline: none;
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.18);
+    }
+
+    .format-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .format-pill {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--navy);
+      transition: all 0.15s ease;
+    }
+
+    .format-pill input {
+      accent-color: var(--navy);
+      width: 16px;
+      height: 16px;
+    }
+
+    .format-pill.selected {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    .grid-wrap {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+
+    table.poll-grid {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      font-size: 0.85rem;
+    }
+
+    table.poll-grid th, table.poll-grid td {
+      border: 1px solid var(--border);
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    table.poll-grid th {
+      background: #f0f4f9;
+      color: var(--navy);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+    }
+
+    table.poll-grid td.date-col {
+      text-align: left;
+      font-weight: 600;
+      color: var(--navy);
+      background: #fafbfd;
+      white-space: nowrap;
+      padding: 10px 12px;
+    }
+
+    .slot-btn {
+      width: 100%;
+      padding: 10px 4px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: #f8fafc;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      transition: all 0.12s ease;
+    }
+
+    .slot-btn:hover {
+      background: #edf2f7;
+    }
+
+    .slot-btn.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+      align-items: center;
+    }
+
+    .btn-primary {
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover { background: var(--navy-light); }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--navy);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover { background: #f4f6f9; }
+
+    .toast {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--green-bg);
+      color: var(--green);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .stat-box .label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 600;
+    }
+
+    .stat-box .value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-top: 2px;
+    }
+
+    .bar-row {
+      margin-bottom: 10px;
+    }
+
+    .bar-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--navy);
+    }
+
+    .bar-track {
+      height: 10px;
+      background: #e9eef5;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--gold);
+      border-radius: 99px;
+      transition: width 0.25s ease;
+    }
+
+    .bar-fill.navy { background: var(--navy); }
+
+    .top-slot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+
+    .top-slot.leader {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    .badge {
+      background: var(--navy);
+      color: #fff;
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .heat-cell {
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    .responses-list {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      margin-top: 10px;
+    }
+
+    .responses-list th, .responses-list td {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 8px;
+      text-align: left;
+    }
+
+    .responses-list th {
+      color: var(--navy);
+      font-weight: 700;
+      background: #f8fafc;
+    }
+
+    .hidden { display: none; }
+    .mb-16 { margin-bottom: 16px; }
+    .note-muted { font-size: 0.82rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Group Meeting Availability &amp; Format Poll</h1>
+      <p>Select every date &amp; time slot (Central Time) that works for you, plus your preferred meeting format. Check the Running Totals tab anytime to see group progress.</p>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('vote')">Vote on Availability</button>
+      <button class="tab-btn" onclick="switchTab('results')">Running Totals (<span id="tab-count">0</span>)</button>
+    </div>
+
+    <!-- VOTE TAB -->
+    <div id="tab-vote">
+      <div class="card">
+        <h2>1. Your Info &amp; Format Preference</h2>
+        <p class="subtitle">Required so the group can see who responded and whether people lean in-person or virtual.</p>
+
+        <div class="mb-16">
+          <label class="field-label" for="voter-name">Your Name</label>
+          <input type="text" id="voter-name" placeholder="e.g., Michael Kelley" />
+        </div>
+
+        <label class="field-label">Preferred Meeting Format</label>
+        <div class="format-options" id="format-group">
+          <label class="format-pill" data-val="In person">
+            <input type="radio" name="format" value="In person" /> In person
+          </label>
+          <label class="format-pill" data-val="Virtual">
+            <input type="radio" name="format" value="Virtual" /> Virtual
+          </label>
+          <label class="format-pill" data-val="Either works">
+            <input type="radio" name="format" value="Either works" /> Either works
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. Select Available Dates &amp; Times</h2>
+        <p class="subtitle">Click every 1-hour window (12:00 PM – 8:00 PM Central Time) that works for you.</p>
+        <div class="grid-wrap">
+          <table class="poll-grid" id="vote-grid"></table>
+        </div>
+
+        <div class="mb-16" style="margin-top: 18px;">
+          <label class="field-label" for="voter-notes">Notes or constraints (optional)</label>
+          <textarea id="voter-notes" rows="2" placeholder="e.g., Hard stop at 4:30 PM on Dec 22, prefer South Loop if in person..."></textarea>
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" onclick="submitVote()">Submit Vote</button>
+          <button class="btn-secondary" onclick="clearForm()">Clear Selections</button>
+          <span class="toast" id="toast-msg">Vote saved!</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULTS TAB -->
+    <div id="tab-results" class="hidden">
+      <div class="card">
+        <h2>Running Progress &amp; Preferences</h2>
+        <p class="subtitle">Live breakdown of all votes recorded in this poll.</p>
+
+        <div class="summary-stats">
+          <div class="stat-box">
+            <div class="label">Total Responses</div>
+            <div class="value" id="stat-total">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Leading Format</div>
+            <div class="value" id="stat-format" style="font-size:1.2rem;">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Best Time Slot</div>
+            <div class="value" id="stat-best" style="font-size:1.1rem;">—</div>
+          </div>
+        </div>
+
+        <h3 style="font-size:0.95rem; color:var(--navy); margin-bottom:10px;">Format Preference Breakdown</h3>
+        <div id="format-bars" class="mb-16"></div>
+
+        <h3 style="font-size:0.95rem; color:var(--navy); margin-bottom:10px;">Top 5 Time Slots</h3>
+        <div id="top-slots"></div>
+      </div>
+
+      <div class="card">
+        <h2>Availability Heatmap</h2>
+        <p class="subtitle">Darker navy = more people available for that slot.</p>
+        <div class="grid-wrap">
+          <table class="poll-grid" id="heatmap-grid"></table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>All Individual Responses</h2>
+        <div class="grid-wrap">
+          <table class="responses-list">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Format</th>
+                <th>Slots Selected</th>
+                <th>Notes</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="responses-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Share / Merge Data (No Backend Needed)</h2>
+        <p class="subtitle">Because this is a standalone HTML file, votes save locally in each browser. Use export/import to copy or merge responses between devices.</p>
+        <div class="actions" style="margin-top:8px;">
+          <button class="btn-secondary" onclick="exportData()">Copy Votes JSON</button>
+          <button class="btn-secondary" onclick="importData()">Import Votes JSON</button>
+          <button class="btn-secondary" onclick="resetAllData()" style="color:#b42318;">Reset All Votes</button>
+        </div>
+        <p class="note-muted" id="data-msg" style="margin-top:8px;"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DATES = [
+      { id: "2026-12-21", label: "Mon, Dec 21" },
+      { id: "2026-12-22", label: "Tue, Dec 22" },
+      { id: "2026-12-23", label: "Wed, Dec 23" },
+      { id: "2026-12-28", label: "Mon, Dec 28" },
+      { id: "2026-12-29", label: "Tue, Dec 29" },
+      { id: "2026-12-30", label: "Wed, Dec 30" }
+    ];
+
+    const TIMES = [
+      { id: "12p", label: "12–1p" },
+      { id: "1p",  label: "1–2p" },
+      { id: "2p",  label: "2–3p" },
+      { id: "3p",  label: "3–4p" },
+      { id: "4p",  label: "4–5p" },
+      { id: "5p",  label: "5–6p" },
+      { id: "6p",  label: "6–7p" },
+      { id: "7p",  label: "7–8p" }
+    ];
+
+    const STORAGE_KEY = "group_meeting_poll_dec2026_v1";
+    let selectedSlots = new Set();
+
+    function loadVotes() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveVotes(votes) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(votes));
+    }
+
+    function buildVoteGrid() {
+      const table = document.getElementById("vote-grid");
+      let html = "<thead><tr><th>Date</th>";
+      TIMES.forEach(t => { html += `<th>${t.label}</th>`; });
+      html += "</tr></thead><tbody>";
+
+      DATES.forEach(d => {
+        html += `<tr><td class="date-col">${d.label}</td>`;
+        TIMES.forEach(t => {
+          const key = `${d.id}|${t.id}`;
+          const active = selectedSlots.has(key) ? "active" : "";
+          const text = active ? "Free" : "—";
+          html += `<td><button type="button" class="slot-btn ${active}" data-key="${key}" onclick="toggleSlot(this)">${text}</button></td>`;
+        });
+        html += "</tr>";
+      });
+      html += "</tbody>";
+      table.innerHTML = html;
+    }
+
+    function toggleSlot(btn) {
+      const key = btn.dataset.key;
+      if (selectedSlots.has(key)) {
+        selectedSlots.delete(key);
+        btn.classList.remove("active");
+        btn.textContent = "—";
+      } else {
+        selectedSlots.add(key);
+        btn.classList.add("active");
+        btn.textContent = "Free";
+      }
+    }
+
+    document.querySelectorAll(".format-pill input").forEach(radio => {
+      radio.addEventListener("change", () => {
+        document.querySelectorAll(".format-pill").forEach(p => p.classList.remove("selected"));
+        radio.closest(".format-pill").classList.add("selected");
+      });
+    });
+
+    function clearForm() {
+      document.getElementById("voter-name").value = "";
+      document.getElementById("voter-notes").value = "";
+      document.querySelectorAll(".format-pill input").forEach(r => r.checked = false);
+      document.querySelectorAll(".format-pill").forEach(p => p.classList.remove("selected"));
+      selectedSlots.clear();
+      buildVoteGrid();
+    }
+
+    function submitVote() {
+      const name = document.getElementById("voter-name").value.trim();
+      const formatEl = document.querySelector('input[name="format"]:checked');
+      const notes = document.getElementById("voter-notes").value.trim();
+
+      if (!name) { alert("Please enter your name."); return; }
+      if (!formatEl) { alert("Please select a meeting format preference."); return; }
+      if (selectedSlots.size === 0) { alert("Please select at least one available time slot."); return; }
+
+      const votes = loadVotes();
+      const existingIdx = votes.findIndex(v => v.name.toLowerCase() === name.toLowerCase());
+      const entry = {
+        name,
+        format: formatEl.value,
+        slots: Array.from(selectedSlots),
+        notes,
+        updatedAt: new Date().toISOString()
+      };
+
+      if (existingIdx >= 0) {
+        votes[existingIdx] = entry;
+      } else {
+        votes.push(entry);
+      }
+
+      saveVotes(votes);
+      const toast = document.getElementById("toast-msg");
+      toast.textContent = existingIdx >= 0 ? `Updated vote for ${name}!` : `Saved vote for ${name}!`;
+      toast.style.display = "inline-block";
+      setTimeout(() => { toast.style.display = "none"; }, 3000);
+      renderResults();
+      switchTab("results");
+    }
+
+    function removeVote(idx) {
+      const votes = loadVotes();
+      if (!confirm(`Remove response from ${votes[idx].name}?`)) return;
+      votes.splice(idx, 1);
+      saveVotes(votes);
+      renderResults();
+    }
+
+    function slotLabel(key) {
+      const [dId, tId] = key.split("|");
+      const d = DATES.find(x => x.id === dId);
+      const t = TIMES.find(x => x.id === tId);
+      return `${d ? d.label : dId} · ${t ? t.label : tId} CT`;
+    }
+
+    function renderResults() {
+      const votes = loadVotes();
+      const total = votes.length;
+
+      document.getElementById("tab-count").textContent = total;
+      document.getElementById("stat-total").textContent = total;
+
+      // Format counts
+      const formatCounts = { "In person": 0, "Virtual": 0, "Either works": 0 };
+      votes.forEach(v => { formatCounts[v.format] = (formatCounts[v.format] || 0) + 1; });
+
+      const formatEntries = Object.entries(formatCounts).sort((a, b) => b[1] - a[1]);
+      document.getElementById("stat-format").textContent =
+        total === 0 ? "—" : `${formatEntries[0][0]} (${formatEntries[0][1]})`;
+
+      let barsHtml = "";
+      formatEntries.forEach(([fmt, count]) => {
+        const pct = total ? Math.round((count / total) * 100) : 0;
+        barsHtml += `
+          <div class="bar-row">
+            <div class="bar-header"><span>${fmt}</span><span>${count} / ${total} (${pct}%)</span></div>
+            <div class="bar-track"><div class="bar-fill ${fmt === 'Virtual' ? 'navy' : ''}" style="width:${pct}%"></div></div>
+          </div>`;
+      });
+      document.getElementById("format-bars").innerHTML = barsHtml;
+
+      // Slot counts
+      const slotCounts = {};
+      DATES.forEach(d => TIMES.forEach(t => { slotCounts[`${d.id}|${t.id}`] = 0; }));
+      votes.forEach(v => v.slots.forEach(k => { if (k in slotCounts) slotCounts[k]++; }));
+
+      const sortedSlots = Object.entries(slotCounts)
+        .filter(([, c]) => c > 0)
+        .sort((a, b) => b[1] - a[1]);
+
+      document.getElementById("stat-best").textContent =
+        sortedSlots.length ? slotLabel(sortedSlots[0][0]) : "—";
+
+      const topContainer = document.getElementById("top-slots");
+      if (sortedSlots.length === 0) {
+        topContainer.innerHTML = `<p class="note-muted">No votes recorded yet.</p>`;
+      } else {
+        const maxCount = sortedSlots[0][1];
+        topContainer.innerHTML = sortedSlots.slice(0, 5).map(([k, c]) => `
+          <div class="top-slot ${c === maxCount ? 'leader' : ''}">
+            <strong>${slotLabel(k)}</strong>
+            <span class="badge">${c} / ${total} available</span>
+          </div>
+        `).join("");
+      }
+
+      // Heatmap
+      const maxHeat = Math.max(1, ...Object.values(slotCounts));
+      let heatHtml = "<thead><tr><th>Date</th>";
+      TIMES.forEach(t => { heatHtml += `<th>${t.label}</th>`; });
+      heatHtml += "</tr></thead><tbody>";
+
+      DATES.forEach(d => {
+        heatHtml += `<tr><td class="date-col">${d.label}</td>`;
+        TIMES.forEach(t => {
+          const c = slotCounts[`${d.id}|${t.id}`];
+          const alpha = c === 0 ? 0 : 0.14 + (c / maxHeat) * 0.78;
+          const bg = c === 0 ? "#f8fafc" : `rgba(15, 37, 68, ${alpha.toFixed(2)})`;
+          const color = c === 0 ? "#9aa5b4" : (alpha > 0.5 ? "#ffffff" : "#0f2544");
+          heatHtml += `<td class="heat-cell" style="background:${bg}; color:${color};">${c}</td>`;
+        });
+        heatHtml += "</tr>";
+      });
+      heatHtml += "</tbody>";
+      document.getElementById("heatmap-grid").innerHTML = heatHtml;
+
+      // Table
+      const tbody = document.getElementById("responses-tbody");
+      if (total === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="note-muted">No responses yet.</td></tr>`;
+      } else {
+        tbody.innerHTML = votes.map((v, idx) => `
+          <tr>
+            <td><strong>${escapeHtml(v.name)}</strong></td>
+            <td>${escapeHtml(v.format)}</td>
+            <td>${v.slots.length} slot${v.slots.length === 1 ? "" : "s"}</td>
+            <td>${escapeHtml(v.notes || "—")}</td>
+            <td><button class="btn-secondary" style="padding:4px 8px;font-size:0.78rem;" onclick="removeVote(${idx})">Remove</button></td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach((b, i) => {
+        b.classList.toggle("active", (i === 0 && tab === "vote") || (i === 1 && tab === "results"));
+      });
+      document.getElementById("tab-vote").classList.toggle("hidden", tab !== "vote");
+      document.getElementById("tab-results").classList.toggle("hidden", tab !== "results");
+      if (tab === "results") renderResults();
+    }
+
+    function exportData() {
+      const json = JSON.stringify(loadVotes(), null, 2);
+      navigator.clipboard.writeText(json).then(() => {
+        document.getElementById("data-msg").textContent = "Votes JSON copied to clipboard.";
+      }).catch(() => {
+        prompt("Copy this JSON:", json);
+      });
+    }
+
+    function importData() {
+      const raw = prompt("Paste exported votes JSON to merge:");
+      if (!raw) return;
+      try {
+        const incoming = JSON.parse(raw);
+        if (!Array.isArray(incoming)) throw new Error("Expected an array");
+        const votes = loadVotes();
+        incoming.forEach(entry => {
+          const idx = votes.findIndex(v => v.name.toLowerCase() === entry.name.toLowerCase());
+          if (idx >= 0) votes[idx] = entry;
+          else votes.push(entry);
+        });
+        saveVotes(votes);
+        renderResults();
+        document.getElementById("data-msg").textContent = `Merged ${incoming.length} response(s).`;
+      } catch (e) {
+        alert("Invalid JSON format.");
+      }
+    }
+
+    function resetAllData() {
+      if (!confirm("Delete all recorded votes from this browser?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      renderResults();
+    }
+
+    buildVoteGrid();
+    renderResults();
+  </script>
+</body>
+</html>
