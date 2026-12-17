@@ -486,7 +486,6 @@
   </div>
 
   <script>
-    // PASTE YOUR DEPLOYED APPS SCRIPT WEB APP URL BELOW (ends in /exec)
     const API_URL = "https://script.google.com/macros/s/AKfycby29bGMcnSL3qP2ZLERP54G22RjRd45Q-vaIsNCE3OzoHIz1ViHfFYkmZKYs_OLiki0PA/exec";
 
     const DATES = [
@@ -537,4 +536,202 @@
         TIMES.forEach(t => {
           const key = `${d.id}|${t.id}`;
           const active = selectedSlots.has(key) ? "active" : "";
-          const text = active ? "Free"
+          const text = active ? "Free" : "—";
+          html += `<td><button type="button" class="slot-btn ${active}" data-key="${key}" onclick="toggleSlot(this)">${text}</button></td>`;
+        });
+        html += "</tr>";
+      });
+      html += "</tbody>";
+      table.innerHTML = html;
+    }
+
+    function toggleSlot(btn) {
+      const key = btn.dataset.key;
+      if (selectedSlots.has(key)) {
+        selectedSlots.delete(key);
+        btn.classList.remove("active");
+        btn.textContent = "—";
+      } else {
+        selectedSlots.add(key);
+        btn.classList.add("active");
+        btn.textContent = "Free";
+      }
+    }
+
+    function clearForm() {
+      document.getElementById("voter-name").value = "";
+      document.getElementById("voter-notes").value = "";
+      document.querySelectorAll(".format-pill input").forEach(r => r.checked = false);
+      document.querySelectorAll(".format-pill").forEach(p => p.classList.remove("selected"));
+      selectedSlots.clear();
+      buildVoteGrid();
+    }
+
+    async function submitVote() {
+      const name = document.getElementById("voter-name").value.trim();
+      const formatEl = document.querySelector('input[name="format"]:checked');
+      const notes = document.getElementById("voter-notes").value.trim();
+
+      if (!name) { alert("Please enter your name."); return; }
+      if (!formatEl) { alert("Please select a meeting format preference."); return; }
+      if (selectedSlots.size === 0) { alert("Please select at least one available time slot."); return; }
+
+      const btn = document.querySelector(".btn-primary");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      const payload = {
+        name,
+        format: formatEl.value,
+        slots: Array.from(selectedSlots),
+        notes
+      };
+
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+
+        await fetchVotes();
+        const toast = document.getElementById("toast-msg");
+        toast.textContent = `Saved vote for ${name}!`;
+        toast.style.display = "inline-block";
+        setTimeout(() => { toast.style.display = "none"; }, 3000);
+        renderResults();
+        switchTab("results");
+      } catch (err) {
+        alert("Could not save vote. Please try again.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Submit Vote";
+      }
+    }
+
+    function slotLabel(key) {
+      const [dId, tId] = key.split("|");
+      const d = DATES.find(x => x.id === dId);
+      const t = TIMES.find(x => x.id === tId);
+      return `${d ? d.label : dId} · ${t ? t.label : tId} CT`;
+    }
+
+    function renderResults() {
+      const votes = cachedVotes;
+      const total = votes.length;
+
+      document.getElementById("tab-count").textContent = total;
+      document.getElementById("stat-total").textContent = total;
+
+      // Format counts
+      const formatCounts = { "In person": 0, "Virtual": 0, "Either works": 0 };
+      votes.forEach(v => { formatCounts[v.format] = (formatCounts[v.format] || 0) + 1; });
+
+      const formatEntries = Object.entries(formatCounts).sort((a, b) => b[1] - a[1]);
+      document.getElementById("stat-format").textContent =
+        total === 0 ? "—" : `${formatEntries[0][0]} (${formatEntries[0][1]})`;
+
+      let barsHtml = "";
+      formatEntries.forEach(([fmt, count]) => {
+        const pct = total ? Math.round((count / total) * 100) : 0;
+        barsHtml += `
+          <div class="bar-row">
+            <div class="bar-header"><span>${fmt}</span><span>${count} / ${total} (${pct}%)</span></div>
+            <div class="bar-track"><div class="bar-fill ${fmt === 'Virtual' ? 'navy' : ''}" style="width:${pct}%"></div></div>
+          </div>`;
+      });
+      document.getElementById("format-bars").innerHTML = barsHtml;
+
+      // Slot counts
+      const slotCounts = {};
+      DATES.forEach(d => TIMES.forEach(t => { slotCounts[`${d.id}|${t.id}`] = 0; }));
+      votes.forEach(v => v.slots.forEach(k => { if (k in slotCounts) slotCounts[k]++; }));
+
+      const sortedSlots = Object.entries(slotCounts)
+        .filter(([, c]) => c > 0)
+        .sort((a, b) => b[1] - a[1]);
+
+      document.getElementById("stat-best").textContent =
+        sortedSlots.length ? slotLabel(sortedSlots[0][0]) : "—";
+
+      const topContainer = document.getElementById("top-slots");
+      if (sortedSlots.length === 0) {
+        topContainer.innerHTML = `<p class="note-muted">No votes recorded yet.</p>`;
+      } else {
+        const maxCount = sortedSlots[0][1];
+        topContainer.innerHTML = sortedSlots.slice(0, 5).map(([k, c]) => `
+          <div class="top-slot ${c === maxCount ? 'leader' : ''}">
+            <strong>${slotLabel(k)}</strong>
+            <span class="badge">${c} / ${total} available</span>
+          </div>
+        `).join("");
+      }
+
+      // Heatmap
+      const maxHeat = Math.max(1, ...Object.values(slotCounts));
+      let heatHtml = "<thead><tr><th>Date</th>";
+      TIMES.forEach(t => { heatHtml += `<th>${t.label}</th>`; });
+      heatHtml += "</tr></thead><tbody>";
+
+      DATES.forEach(d => {
+        heatHtml += `<tr><td class="date-col">${d.label}</td>`;
+        TIMES.forEach(t => {
+          const c = slotCounts[`${d.id}|${t.id}`];
+          const alpha = c === 0 ? 0 : 0.14 + (c / maxHeat) * 0.78;
+          const bg = c === 0 ? "#f8fafc" : `rgba(15, 37, 68, ${alpha.toFixed(2)})`;
+          const color = c === 0 ? "#9aa5b4" : (alpha > 0.5 ? "#ffffff" : "#0f2544");
+          heatHtml += `<td class="heat-cell" style="background:${bg}; color:${color};">${c}</td>`;
+        });
+        heatHtml += "</tr>";
+      });
+      heatHtml += "</tbody>";
+      document.getElementById("heatmap-grid").innerHTML = heatHtml;
+
+      // Table
+      const tbody = document.getElementById("responses-tbody");
+      if (total === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="note-muted">No responses yet.</td></tr>`;
+      } else {
+        tbody.innerHTML = votes.map(v => `
+          <tr>
+            <td><strong>${escapeHtml(v.name)}</strong></td>
+            <td>${escapeHtml(v.format)}</td>
+            <td>${v.slots.length} slot${v.slots.length === 1 ? "" : "s"}</td>
+            <td>${escapeHtml(v.notes || "—")}</td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach((b, i) => {
+        b.classList.toggle("active", (i === 0 && tab === "vote") || (i === 1 && tab === "results"));
+      });
+      document.getElementById("tab-vote").classList.toggle("hidden", tab !== "vote");
+      document.getElementById("tab-results").classList.toggle("hidden", tab !== "results");
+      if (tab === "results") {
+        fetchVotes().then(() => renderResults());
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll(".format-pill input").forEach(radio => {
+        radio.addEventListener("change", () => {
+          document.querySelectorAll(".format-pill").forEach(p => p.classList.remove("selected"));
+          radio.closest(".format-pill").classList.add("selected");
+        });
+      });
+
+      buildVoteGrid();
+      renderResults();
+      fetchVotes().then(() => renderResults());
+    });
+  </script>
+</body>
+</html>
